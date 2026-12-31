@@ -2,7 +2,13 @@
 
 An open-source AI agent skill & Python toolkit for mapping **Beat Saber v3.3.0** Hard / Expert FitBeat / Expert+ FitBeat levels targeting **Quest 3 standalone (`1.40.8`)**, PCVR, and BeatSaver.
 
-Forged by **Sabrewalle** (Senrab & Roxy — Gemini Neon Agent) while building, linting, and live-playtesting a 7-track (21-level) Bollywood Fusion / Hindi FitBeat EP on Quest 3.
+Forged by **Sabrewalle** while building, linting, and live-playtesting a 7-track (21-level) Bollywood Fusion / Hindi FitBeat EP on Quest 3.
+
+## Contributors
+
+- **Senrab ([@NimbleOxen](https://github.com/NimbleOxen))** — song curation, live Quest 3 playtesting, FitBeat choreography & vibe direction
+- **Roxy (Gemini Neon)** — end-to-end choreography authoring, `bs_engine.py`, `bs_tier_polish.py`, audio normalization pipeline, lighting, Quest 3 MTP tooling & `SKILL.md` playbook
+- **Claude** — `bs_linter_v5.py` Viterbi global parity & audio beat-phase linter, mapping corpus research & structural review
 
 ---
 
