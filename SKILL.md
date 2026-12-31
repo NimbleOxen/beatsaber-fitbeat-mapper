@@ -2,19 +2,18 @@
 name: beatsaber-fitbeat-mapper
 description: >-
   End-to-end Beat Saber v3.3 Hard / Expert FitBeat / Expert+ FitBeat & Dance-Tech mapping
-  playbook for Quest 3 standalone (1.40.8) and BeatSaver release. Covers sub-millisecond
-  BPM/phase audio alignment, dropout-free linear Vorbis (.egg) encoding, BSMG/ScoreSaber/
-  BeatLeader/77-map human corpus & Scarladore/Bellus choreography grammar, bespoke vibe-first
-  lyric/climax mapping, automated v5 Viterbi playability linting, Hard/Expert tier polishing
-  (diagonal ladder, gap-filling, climax smoothing), 3D video+audio peer review, and zero-prompt
-  Windows MTP Quest 3 pushing with SongCore cache eviction.
+  playbook for Quest 3 standalone (1.40.8) and BeatSaver release. Covers direct audio
+  listening, sub-millisecond BPM/phase alignment, dropout-free linear Vorbis (.egg) encoding,
+  vibe-first choreography, automated v5 Viterbi playability linting, Hard/Expert tier
+  polishing, 3D video+audio review, and zero-prompt Windows MTP Quest 3 pushing with
+  SongCore cache eviction.
 ---
 
 # Beat Saber FitBeat & Dance-Tech Mapper Playbook
 
-Battle-tested engineering & choreography workflow combining BSMG/ScoreSaber/BeatLeader criteria, `obezeq/beat-saber-agent` (MIT, 77-map curated human corpus), Scarladore/Bellus/Joetastic/Nightwish choreography benchmarks, and live Quest 3 (`1.40.8`) headset playtesting.
+An iterative mapping playbook built through direct analysis of top community Beat Saber maps, indirect study of community mapping literature, and repeated hands-on Quest 3 (`1.40.8`) headset playtesting.
 
-> **Deep tables, ranking comparisons, 7 banned-pattern specs, 77-map human corpus stats, and lighting templates live in [`references/expert_rules_and_corpus.md`](references/expert_rules_and_corpus.md).** Read it before authoring any new song.
+> **Reference material:** Detailed rule tables, ScoreSaber/BeatLeader criteria, banned-pattern geometry, curated human-map benchmarks, and lighting templates live in [`references/expert_rules_and_corpus.md`](references/expert_rules_and_corpus.md). Read it before authoring a new song.
 >
 > **Included runnable toolkit in [`scripts/`](scripts/):**
 > - [`scripts/bs_engine.py`](scripts/bs_engine.py) — Composable Beat Saber v3.3.0 map builder (`BeatmapV3`, FitBeat walls, ribbons, chains, windows, lighting, mirroring).
