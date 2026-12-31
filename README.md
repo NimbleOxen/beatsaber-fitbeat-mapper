@@ -10,28 +10,33 @@ An open-source AI agent skill and Python toolkit for building **Beat Saber v3.3.
 
 ---
 
-## Before vs. After: Why an Iterative Skill Beats Auto-Generators
+## Side-by-Side Comparison: Auto-Gen vs. Baseline Agent vs. Skill-Guided Master
 
-![Nadiyon Paar Climax: Early V1 Draft vs Final Skill-Built Master](demo/nadiyon_paar_climax_v1_vs_final.gif)
+![Nadiyon Paar Climax: Beat Sage v2 vs Neon Baseline (Early V1) vs Neon + Skill (Final Master)](demo/nadiyon_paar_climax_3way_comparison.gif)
 
-*[Download full silent HD comparison clip (`demo/nadiyon_paar_climax_v1_vs_final.mp4`)](demo/nadiyon_paar_climax_v1_vs_final.mp4)*
+*[Download full silent HD 3-way comparison clip (`demo/nadiyon_paar_climax_3way_comparison.mp4`)](demo/nadiyon_paar_climax_3way_comparison.mp4)*
 
-Most Beat Saber players know the frustration of one-click auto-generators like Beat Sage. A single-pass audio-to-blocks model does not understand song structure, human wrists, or physical space: it spits out the same flat rhythm across verses and choruses, breaks hand parity, drops vision-blocking bombs in your face, and has no way to coordinate a body-lean FitBeat wall with your arm swing.
+One-click auto-generators like Beat Sage did something awesome for the Beat Saber community: they made it possible to drop in almost any song and get a playable chart in seconds, with surprisingly solid neural beat detection. Naturally, though, a single-pass audio-to-blocks model runs into real structural limits: it often falls back to a fixed BPM grid (drifting off the true tempo), relies heavily on bottom-row blocks and dot notes, doesn't preserve repeating chorus motifs or build toward a song's big climax, and can't coordinate v3 arcs, stage lighting, or FitBeat dodge walls with human wrist flow.
 
-This skill takes a completely different approach. Instead of running an opaque black-box generator once, your AI coding agent **listens to the track, designs bespoke choreography per musical section, lints every swing against real biomechanical rules, and iterates from your actual headset feedback.**
+On the other hand, asking a general-purpose coding agent to write a map from scratch without domain craft (our own **Early V1 Baseline**) has a different failure mode: it produces v3 arcs, walls, and lighting, but falls into rigid beat-grid loops, awkward parity resets, subtle audio offset drift, and bomb clutter.
 
-Here is what changed on one real track (*Nadiyon Paar*, Expert+) between our earliest V1 attempt and the final master built with this playbook:
+This skill bridges that gap. Your AI coding agent **listens directly to the track, designs bespoke choreography per musical section, lints every swing against real biomechanical and audio-sync rules, and iterates from your actual headset feedback.**
 
-| Metric (`Nadiyon Paar` Expert+) | Early V1 Draft | Final Skill Master |
-|---|---:|---:|
-| **Linter v5 Hard Errors** | `242` (`99` parity resets, `94` off-grid, `30` handclaps, `16` hammer hits) | **`0`** |
-| **Audio Beat-Phase Lock** | `-52.0 ms` late (off-beat) | **`+2.0 ms`** (dead-locked) |
-| **Audio Onset Support** | `1.13x` (barely above random) | **`2.83x`** (locked to real hits) |
-| **Distinct Block Shapes** | `36` | **`65`** |
-| **Unique 4-Swing Variety** | `29%` (robotic looping) | **`74%`** (human map range) |
-| **Chest-Mine Spam** | `66` bombs (`16` face-bomb vision blocks) | **`0`** spam |
-| **Climax (`b=168..212`) Energy** | Flat (`12` arcs, `107` notes) | **Unmistakable #1 peak (`22` soaring ribbons, `131` notes)** |
-| **Cross-Tier Beat Nesting** | `53%` Hard-in-Expert / `40%` Expert-in-E+ | **`100%` Hard <= Expert <= Expert+** |
+Here is a real apples-to-apples benchmark on the exact same audio track (*Nadiyon Paar*, Expert+) run through the same automated linter (`scripts/bs_linter_v5.py`):
+
+| Metric (`Nadiyon Paar`, Expert+) | Beat Sage v2 (One-Click) | Neon Baseline (Early V1) | Neon + Skill (Final Master) |
+|---|---:|---:|---:|
+| **Mapped BPM vs. True `125.0`** | `120.0` (grid drifts across song) | `125.0` | **`125.0`** |
+| **Audio Beat-Phase Lock (thirds)** | `0 / +89 / +47 ms` (`sharpness 1.3`) | `-52 / -53 / -52 ms` (late) | **`+2 / +2 / +2 ms` (`sharpness 7.6`)** |
+| **Audio Onset Support** | `3.38x` (strong transient hits) | `1.13x` (rigid grid, weak lock) | **`2.83x`** (locked to real musical hits) |
+| **Linter v5 Hard Errors** | `583` (`472` off-grid, `69` angle flow, `23` parity, `10` vision blocks) | `242` (`99` parity, `94` off-grid, `30` handclaps, `16` hammer hits) | **`0`** |
+| **Dot Blocks (non-directional)** | `175` (`27.1%`) | `0` (`0%`) | **`0` (`0%`)** |
+| **Vertical Row Spread (Bot / Mid / Top)** | `73% / 14% / 12%` (bottom-heavy) | `47% / 13% / 40%` | **`49% / 19% / 31%`** (balanced sweep) |
+| **Unique 4-Swing Variety** | `97%` (no repeating chorus hooks) | `29%` (robotic looping) | **`74%`** (human motif + variation sweet spot) |
+| **v3 Arcs / Lighting Events** | `0` arcs / `0` lights | `38` arcs / `2,111` lights | **`40` arcs / `1,922` lights** |
+| **Bombs (Total / Center)** | `79` (`38` center) | `66` (`66` center) | **`0`** spam |
+| **Climax Window (`80.5s-100.0s`)** | `85` notes (`23` dots), `0` arcs, `3` walls (`4.36 NPS`) | `105` notes, `12` arcs, `14` walls (`5.38 NPS`) | **`123` notes, `22` soaring arcs, `40` FitBeat walls (`6.31 NPS`)** |
+| **Cross-Tier Beat Nesting** | Single difficulty only | `53%` Hard-in-Ex / `40%` Ex-in-E+ | **`100%` Hard <= Expert <= Expert+** |
 
 ---
 
@@ -73,8 +78,8 @@ beatsaber-fitbeat-mapper/
 │   ├── bs_tier_polish.py                 # Post-build Hard/Expert polisher (climax smoothing, gap-filling, diagonal ladder)
 │   └── push_to_quest3.ps1                # Zero-prompt Windows MTP Quest 3 pusher + SongCore cache eviction
 └── demo/
-    ├── nadiyon_paar_climax_v1_vs_final.gif
-    └── nadiyon_paar_climax_v1_vs_final.mp4
+    ├── nadiyon_paar_climax_3way_comparison.gif
+    └── nadiyon_paar_climax_3way_comparison.mp4
 ```
 
 ---
