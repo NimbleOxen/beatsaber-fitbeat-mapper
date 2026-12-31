@@ -1,11 +1,5 @@
 # Beat Saber FitBeat & Dance-Tech Mapper Skill (`beatsaber-fitbeat-mapper`)
 
-<p align="center">
-  <a href="https://beatsaver.com/playlists/1337162"><img src="artwork/sabrewalle_ep_cover.jpg" width="480" alt="Sabrewalle EP cover: a woman in a sari mid-lunge, slicing a cyan block with a glowing saber"></a>
-</p>
-
-**Play the EP made with this skill: [Sabrewalle - Bollywood Fusion/Hindi Fitbeat EP on BeatSaver](https://beatsaver.com/playlists/1337162)** (7 songs, 21 levels)
-
 An open-source AI agent skill and Python toolkit for building **Beat Saber v3.3.0** Hard, Expert FitBeat, and Expert+ FitBeat maps for **Quest 3 standalone (`1.40.8`)**, PCVR, and BeatSaver.
 
 ## Contributors
@@ -126,6 +120,22 @@ python scripts/test_bs_linter_v5.py
 
 ### Quest 3 Pusher Backups
 `push_to_quest3.ps1` checks your local song folders before it touches the headset. If a file cannot be verified, or if you used `-PrunePrefixes`, it keeps the old Quest folders in `scripts/_quest_evac_<date>/` and prints the path.
+
+---
+
+## Example Output: Play the EP Built With This Skill
+
+<table>
+  <tr>
+    <td width="160" valign="middle">
+      <a href="https://beatsaver.com/playlists/1337162"><img src="artwork/sabrewalle_ep_cover.jpg" width="144" alt="Sabrewalle - Bollywood Fusion / Hindi FitBeat EP cover"></a>
+    </td>
+    <td valign="middle">
+      <strong><a href="https://beatsaver.com/playlists/1337162">Sabrewalle - Bollywood Fusion / Hindi FitBeat EP on BeatSaver</a></strong><br>
+      7 songs, 21 levels (Hard, Expert FitBeat, Expert+ FitBeat) built end-to-end and Quest 3 playtested with this skill.
+    </td>
+  </tr>
+</table>
 
 ---
 

@@ -13,18 +13,42 @@ function Child($folder, $name) {
     @($folder.Items()) | Where-Object { $_.Name -eq $name } | Select-Object -First 1
 }
 
-$requiredFiles = @("Info.dat", "song.egg", "cover.jpg", "HardStandard.dat", "ExpertStandard.dat", "ExpertPlusStandard.dat")
-
-# Check every local folder first, so a mistyped path can never cost you the map already on the headset
+# Build per-song file list from Info.dat (so 1- or 2-difficulty maps and .png covers verify cleanly)
+# and check every local folder first, so a mistyped path can never cost you the map already on the headset
+$songFiles = @{}
 $problems = @()
 foreach ($name in $Songs.Keys) {
     $dir = $Songs[$name]
     if (-not $dir -or -not (Test-Path -LiteralPath $dir -PathType Container)) { $problems += "'$name': folder not found: $dir"; continue }
-    foreach ($fn in @("Info.dat", "song.egg")) {
-        if (-not (Test-Path -LiteralPath (Join-Path $dir $fn) -PathType Leaf)) { $problems += "'$name': missing $fn in $dir" }
+    $infoPath = Join-Path $dir "Info.dat"
+    if (-not (Test-Path -LiteralPath $infoPath -PathType Leaf)) { $problems += "'$name': missing Info.dat in $dir"; continue }
+    $files = New-Object System.Collections.Generic.List[string]
+    [void]$files.Add("Info.dat")
+    try {
+        $info = Get-Content -LiteralPath $infoPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($info._songFilename) { [void]$files.Add([string]$info._songFilename) }
+        if ($info._coverImageFilename) { [void]$files.Add([string]$info._coverImageFilename) }
+        $diffCount = 0
+        foreach ($set in @($info._difficultyBeatmapSets)) {
+            foreach ($dm in @($set._difficultyBeatmaps)) {
+                if ($dm._beatmapFilename) {
+                    [void]$files.Add([string]$dm._beatmapFilename)
+                    $diffCount++
+                }
+            }
+        }
+        if ($diffCount -eq 0) { $problems += "'$name': Info.dat lists no difficulty beatmaps in $dir" }
+    } catch {
+        $problems += "'$name': could not parse Info.dat in $dir ($($_.Exception.Message))"
+        continue
     }
-    $levels = @($requiredFiles | Where-Object { $_ -like '*Standard.dat' -and (Test-Path -LiteralPath (Join-Path $dir $_) -PathType Leaf) })
-    if ($levels.Count -eq 0) { $problems += "'$name': no difficulty files in $dir" }
+    $uniqueFiles = @($files | Select-Object -Unique)
+    foreach ($fn in $uniqueFiles) {
+        if (-not (Test-Path -LiteralPath (Join-Path $dir $fn) -PathType Leaf)) {
+            $problems += "'$name': missing $fn referenced by Info.dat in $dir"
+        }
+    }
+    $songFiles[$name] = $uniqueFiles
 }
 if ($problems.Count -gt 0) {
     Write-Host "Nothing on the Quest was changed. Fix these first:"
@@ -42,10 +66,10 @@ $store = @($q.GetFolder.Items()) | Select-Object -First 1
 if (-not $store) { Write-Error "Quest 3 Internal shared storage not visible"; exit 1 }
 
 $modData = Child $store.GetFolder 'ModData'
-$bs      = Child $modData.GetFolder 'com.beatgames.beatsaber'
-$mods    = Child $bs.GetFolder 'Mods'
-$sc      = Child $mods.GetFolder 'SongCore'
-$cl      = Child $sc.GetFolder 'CustomLevels'
+$bs      = if ($modData) { Child $modData.GetFolder 'com.beatgames.beatsaber' } else { $null }
+$mods    = if ($bs)      { Child $bs.GetFolder 'Mods' } else { $null }
+$sc      = if ($mods)    { Child $mods.GetFolder 'SongCore' } else { $null }
+$cl      = if ($sc)      { Child $sc.GetFolder 'CustomLevels' } else { $null }
 if (-not $cl) { Write-Error "Could not find ModData\com.beatgames.beatsaber\Mods\SongCore\CustomLevels"; exit 1 }
 
 $evacDir = Join-Path $PSScriptRoot ("_quest_evac_" + (Get-Date -Format "yyyyMMdd_HHmmss"))
@@ -109,7 +133,7 @@ foreach ($songKey in $Songs.Keys) {
         exit 1
     }
 
-    foreach ($fn in $requiredFiles) {
+    foreach ($fn in $songFiles[$songKey]) {
         $srcPath = Join-Path $localDir $fn
         if (-not (Test-Path -LiteralPath $srcPath)) { Write-Warning "Missing local file: $srcPath"; $allVerified = $false; continue }
         $fi = Get-Item -LiteralPath $srcPath
