@@ -1,15 +1,38 @@
 # push_to_quest3.ps1 - Push Beat Saber custom song folders directly to Quest 3 SongCore\CustomLevels via Windows MTP.
 # Safely evacuates any existing folder of the same name via MoveHere to a local backup dir (no MTP overwrite dialog!)
-# before creating a clean folder and verifying every file byte-for-byte.
+# before creating a clean folder and checking every copied file's size.
+# Every local song folder is checked before anything on the headset is touched. The backup is deleted only when
+# every file of every song was verified and nothing was pruned; otherwise it is kept and its path is printed.
 param(
     [Parameter(Mandatory=$true)]
     [hashtable]$Songs,  # @{ "FolderNameOnQuest" = "C:\local\path\to\song\dir" }
-    [string[]]$PrunePrefixes = @()  # Optional folder prefixes (e.g. "Roxy") to evacuate if NOT in $Songs.Keys
+    [string[]]$PrunePrefixes = @()  # Optional folder prefixes (e.g. "Roxy") to move to the backup if NOT in $Songs.Keys
 )
 
 function Child($folder, $name) {
     @($folder.Items()) | Where-Object { $_.Name -eq $name } | Select-Object -First 1
 }
+
+$requiredFiles = @("Info.dat", "song.egg", "cover.jpg", "HardStandard.dat", "ExpertStandard.dat", "ExpertPlusStandard.dat")
+
+# Check every local folder first, so a mistyped path can never cost you the map already on the headset
+$problems = @()
+foreach ($name in $Songs.Keys) {
+    $dir = $Songs[$name]
+    if (-not $dir -or -not (Test-Path -LiteralPath $dir -PathType Container)) { $problems += "'$name': folder not found: $dir"; continue }
+    foreach ($fn in @("Info.dat", "song.egg")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $dir $fn) -PathType Leaf)) { $problems += "'$name': missing $fn in $dir" }
+    }
+    $levels = @($requiredFiles | Where-Object { $_ -like '*Standard.dat' -and (Test-Path -LiteralPath (Join-Path $dir $_) -PathType Leaf) })
+    if ($levels.Count -eq 0) { $problems += "'$name': no difficulty files in $dir" }
+}
+if ($problems.Count -gt 0) {
+    Write-Host "Nothing on the Quest was changed. Fix these first:"
+    $problems | ForEach-Object { Write-Host "  - $_" }
+    exit 1
+}
+$allVerified = $true
+$pruned = $false
 
 $sh = New-Object -ComObject Shell.Application
 $q = @($sh.Namespace(17).Items()) | Where-Object { $_.Name -match 'Quest' } | Select-Object -First 1
@@ -29,8 +52,6 @@ $evacDir = Join-Path $PSScriptRoot ("_quest_evac_" + (Get-Date -Format "yyyyMMdd
 New-Item -ItemType Directory -Force -Path $evacDir | Out-Null
 $evacNS = $sh.NameSpace($evacDir)
 
-$requiredFiles = @("Info.dat", "song.egg", "cover.jpg", "HardStandard.dat", "ExpertStandard.dat", "ExpertPlusStandard.dat")
-
 # Optional stale-folder cleanup: evacuate any Quest 3 CustomLevels folder matching $PrunePrefixes that isn't in $Songs.Keys
 if ($PrunePrefixes.Count -gt 0) {
     $keep = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -44,21 +65,23 @@ if ($PrunePrefixes.Count -gt 0) {
     foreach ($old in $stale) {
         $oldName = $old.Name
         Write-Host "=== Evacuating stale Quest folder: '$oldName' ==="
+        $pruned = $true
         $evacNS.MoveHere($old, 16)
         for ($w = 0; $w -lt 20; $w++) {
             Start-Sleep -Milliseconds 500
             if (-not (Child $cl.GetFolder $oldName)) { break }
         }
         if (-not (Child $cl.GetFolder $oldName)) {
-            Write-Host "  [REMOVED] $oldName"
+            Write-Host "  [MOVED TO BACKUP] $oldName"
         } else {
             Write-Warning "  [STILL PRESENT] $oldName (delete manually if needed)"
         }
     }
 }
 
-foreach ($questFolderName in $Songs.Keys) {
-    $localDir = $Songs[$questFolderName]
+foreach ($songKey in $Songs.Keys) {
+    $questFolderName = $songKey
+    $localDir = $Songs[$songKey]
     Write-Host "`n=== Pushing '$questFolderName' from $localDir ==="
     $existingDir = Child $cl.GetFolder $questFolderName
     if ($existingDir) {
@@ -80,12 +103,16 @@ foreach ($questFolderName in $Songs.Keys) {
         Start-Sleep -Milliseconds 500
         $dst = Child $cl.GetFolder $questFolderName
     }
-    if (-not $dst) { Write-Error "Failed to create folder $questFolderName on Quest 3"; exit 1 }
+    if (-not $dst) {
+        Write-Host "Your old Quest folders are safe in: $evacDir"
+        Write-Error "Failed to create folder $questFolderName on Quest 3"
+        exit 1
+    }
 
     foreach ($fn in $requiredFiles) {
         $srcPath = Join-Path $localDir $fn
-        if (-not (Test-Path $srcPath)) { Write-Warning "Missing local file: $srcPath"; continue }
-        $fi = Get-Item $srcPath
+        if (-not (Test-Path -LiteralPath $srcPath)) { Write-Warning "Missing local file: $srcPath"; $allVerified = $false; continue }
+        $fi = Get-Item -LiteralPath $srcPath
         $stem = [IO.Path]::GetFileNameWithoutExtension($fi.Name)
         $dst.GetFolder.CopyHere($fi.FullName, 16)
         $ok = $false
@@ -100,6 +127,7 @@ foreach ($questFolderName in $Songs.Keys) {
             Write-Host "  [OK] $fn ($($fi.Length) bytes verified)"
         } else {
             Write-Warning "  [UNCONFIRMED] $fn (expected $($fi.Length) bytes)"
+            $allVerified = $false
         }
     }
 }
@@ -113,7 +141,17 @@ if ($cacheFile) {
         if (-not (@($sc.GetFolder.Items()) | Where-Object { $_.Name -like 'CachedSongData*' })) { break }
     }
 }
-# Clean up local evac folder
-Remove-Item -Recurse -Force $evacDir -ErrorAction SilentlyContinue
-Write-Host "`nALL PUSHES COMPLETE! Total CustomLevels now:" (@($cl.GetFolder.Items()).Count)
+# Delete the backup only when it is certain that nobody needs it
+if ($allVerified -and -not $pruned) {
+    Remove-Item -LiteralPath $evacDir -Recurse -Force -ErrorAction SilentlyContinue
+} else {
+    Write-Host "`nBackup of your old Quest folders kept in: $evacDir"
+    Write-Host "Delete it yourself once the new maps play correctly."
+}
+if ($allVerified) {
+    Write-Host "`nALL PUSHES COMPLETE! Total CustomLevels now:" (@($cl.GetFolder.Items()).Count)
+} else {
+    Write-Warning "PUSH FINISHED WITH PROBLEMS: some files are missing or unconfirmed (see above)."
+}
 Write-Host "NOTE: Fully Quit & relaunch Beat Saber on Quest 3 (Meta button -> Quit) if it was open/suspended!"
+if (-not $allVerified) { exit 2 }

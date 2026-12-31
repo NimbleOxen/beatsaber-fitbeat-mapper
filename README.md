@@ -1,5 +1,11 @@
 # Beat Saber FitBeat & Dance-Tech Mapper Skill (`beatsaber-fitbeat-mapper`)
 
+<p align="center">
+  <a href="https://beatsaver.com/playlists/1337162"><img src="artwork/sabrewalle_ep_cover.jpg" width="480" alt="Sabrewalle EP cover: a woman in a sari mid-lunge, slicing a cyan block with a glowing saber"></a>
+</p>
+
+**Play the EP made with this skill: [Sabrewalle - Bollywood Fusion/Hindi Fitbeat EP on BeatSaver](https://beatsaver.com/playlists/1337162)** (7 songs, 21 levels)
+
 An open-source AI agent skill and Python toolkit for building **Beat Saber v3.3.0** Hard, Expert FitBeat, and Expert+ FitBeat maps for **Quest 3 standalone (`1.40.8`)**, PCVR, and BeatSaver.
 
 ## Contributors
@@ -38,11 +44,13 @@ Here is a real apples-to-apples benchmark on the exact same audio track (*Nadiyo
 | **Climax Window (`80.5s-100.0s`)** | `85` notes (`23` dots), `0` arcs, `3` walls (`4.36 NPS`) | `105` notes, `12` arcs, `14` walls (`5.38 NPS`) | **`123` notes, `22` soaring arcs, `40` FitBeat walls (`6.31 NPS`)** |
 | **Cross-Tier Beat Nesting** | Single difficulty only | `53%` Hard-in-Ex / `40%` Ex-in-E+ | **`100%` Hard <= Expert <= Expert+** |
 
+*How to read the error row: the final map was revised until this linter reported 0 errors, and the other two were not. So that row shows that the skill meets its own rules, not that a neutral judge scored the maps. The best test is to play them.*
+
 ---
 
 ## How This Skill Was Built (And Why It Works in Practice)
 
-This wasn't written as theory. Every rule and script in this repo was forged while building, debugging, and live-playtesting a full **7-track (21-level) Bollywood Fusion / Hindi FitBeat EP** on Quest 3 standalone:
+This wasn't written as theory. Every rule and script in this repo was forged while building, debugging, and live-playtesting a full **7-track (21-level) [Bollywood Fusion / Hindi FitBeat EP](https://beatsaver.com/playlists/1337162)** on Quest 3 standalone:
 
 1. **Direct learning from real maps:** We dissected top community FitBeat and dance-tech maps (Scarladore FitBeats, Bellus v3.3, *Burning Sands*, *Livin' La Vida Loca*, *The Rebel Path*, *Amaranth*) alongside statistical benchmarks from the 77-map curated human corpus to learn how great mappers build flow, restraint, chorus mirroring, and iconic climax power moves.
 2. **Indirect learning from mapping literature:** We distilled the BSMG mapping wiki, ScoreSaber/BeatLeader criteria, and `MapCheck` banned-pattern rules into a strict automated linter (`scripts/bs_linter_v5.py`) with a Viterbi global parity solver and audio onset verification.
@@ -69,14 +77,18 @@ This wasn't written as theory. Every rule and script in this repo was forged whi
 
 ```text
 beatsaber-fitbeat-mapper/
+├── LICENSE                               # MIT
 ├── SKILL.md                              # End-to-end mapping playbook & craft laws
 ├── references/
 │   └── expert_rules_and_corpus.md        # BSMG, ScoreSaber, BeatLeader & 77-map human corpus reference
 ├── scripts/
 │   ├── bs_engine.py                      # Beat Saber v3.3.0 map builder (FitBeat walls, ribbons, chains, lighting, mirroring)
 │   ├── bs_linter_v5.py                   # Viterbi global parity solver, strict grid, audio beat-phase & onset audit
+│   ├── test_bs_linter_v5.py              # Tests for the linter: plants each hazard in a clean map and checks it is caught
 │   ├── bs_tier_polish.py                 # Post-build Hard/Expert polisher (climax smoothing, gap-filling, diagonal ladder)
 │   └── push_to_quest3.ps1                # Zero-prompt Windows MTP Quest 3 pusher + SongCore cache eviction
+├── artwork/
+│   └── sabrewalle_ep_cover.jpg
 └── demo/
     ├── nadiyon_paar_climax_3way_comparison.gif
     └── nadiyon_paar_climax_3way_comparison.mp4
@@ -103,6 +115,17 @@ Or clone/copy this folder into your agent's skills directory:
 pip install numpy scipy
 ```
 *(Requires `ffmpeg` and `ffprobe` on `PATH` for audio alignment and `.egg` encoding.)*
+
+---
+
+### Run the Linter Tests
+```bash
+python scripts/test_bs_linter_v5.py
+```
+*(The human-map test is skipped unless you add your own `scripts/benchmarks/` folder of maps. The audio tests need `ffmpeg`.)*
+
+### Quest 3 Pusher Backups
+`push_to_quest3.ps1` checks your local song folders before it touches the headset. If a file cannot be verified, or if you used `-PrunePrefixes`, it keeps the old Quest folders in `scripts/_quest_evac_<date>/` and prints the path.
 
 ---
 
